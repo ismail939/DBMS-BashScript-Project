@@ -19,13 +19,13 @@ do
 			done
 			;;
 		"List Databases")
-			echo "listing databases";
+			list_dbs;
 			;;
 		"Connect Database")
 			echo "connecting to database";
 			;;
 		"Drop Database")
-			echo "dropping database";
+			drop_db;
 			;;
 		"Exit")
 			echo "exiting... ";

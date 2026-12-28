@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 
 source lib/validate.sh
+source lib/tables.sh
+
+
 
 create_db(){
-	read -rp "Enter the database's name : " name
+	read -rp "Enter the database's name: " name
 	validate_name "$name"
 	if [[  $? == 0 ]]; then
 	       mkdir databases/"$name" 2> /dev/null
@@ -34,14 +37,30 @@ list_dbs(){
 }
 
 
+connect_to_db(){
+	read -rp "Enter the database name you want to connect to: " name
+	if [[ ! -e ./databases/"$name" ]]; then
+                echo "Database '$name' doesn't exist"
+                return 1;
+        else
+       		# database exists
+		PS3+="$name > "
+		echo "Connected to database $name successfully!"
+		show_tables_menu;
+		return 0;
+       	fi
+
+}
+
+
 
 drop_db(){
-	read -rp "Enter the database name you want to drop : " name
+	read -rp "Enter the database name you want to drop: " name
 	if [[ ! -e ./databases/"$name" ]]; then
 		echo "Database '$name' doesn't exist"
 		return 1;
 	else
-		read -rp "Are you sure you want to drop database $name  [y/n] : " ch
+		read -rp "Are you sure you want to drop database $name  [y/n]: " ch
 		if [[ $ch != y ]]; then
 		       echo "You didn't confirm to drop the database $name "
 	       	       echo "Aborting ..."

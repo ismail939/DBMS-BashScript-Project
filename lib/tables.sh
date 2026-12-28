@@ -3,30 +3,86 @@
 source validate.sh
 
 create_table(){
-	read -rp "Enter the table name: " name
-	validate_name "$name"
+	database_name=$1
+	read -rp "Enter the table name: " table_name
+	
+	data_path="databases/$database_name/$table_name.data" 
+	
+	meta_path="databases/$database_name/$table_name.meta"  	
+	
+	validate_name "$table_name"
 	if [[  $? == 0 ]]; then
-               mkdir databases/"$name" 2> /dev/null
-               if [[ $? == 0 ]]; then
-                        echo "Database $name was created successfully !"
-                        return 0
-                else
-                        echo "Error : Database $name already exists "
-                        return 1
+               if [[ -e $data_path || -e $meta_path ]]; then
+                        echo "Error: Table $table_name already exists!"
+			return 1
                 fi
         else
-                print_name_rules database
+                print_name_rules table
                 return 1
         fi
+
+
+
+	# take all the data first{column count and every name and type of them} if data is right create the files
+	while true; do
+		read -rp "Enter the number of columns you want: " col_count
+		if [[ ! "$col_count" =~ ^[1-9][0-9]*$ ]]; then
+        		echo "Invalid number of columns."
+                	continue
+		fi
+		break
+	done
+	# associative array
+	declare -A col_name_type
+	for ((i=0;i<col_count;i++)); do
+		while true; do
+			read -rp "Enter column name: " col_name
+			validate_name $col_name;
+			output=$?
+			if [[ -v col_name_type["$col_name"] ]]; then
+				echo "This column already exists!"
+			elif [[ $output -eq 0 ]]; then
+				break
+			else
+				print_name_rules column
+			fi
+		done
+		col_type=""
+		echo "Select column data type: "
+		select option in "INT" "STRING" "Cancel Table"; do
+			case $option in
+				"INT")
+					col_type="INT"
+					break
+					;;
+				"STRING")
+					col_type="STRING"
+					break
+					;;
+				"Cancel Table")
+					return 1
+					;;
+			esac
+		done
+		col_name_type[$col_name]=$col_type
+	done
+	
+	touch $data_path $meta_path
+	echo $((col_count+1)) >> $meta_path
+	echo "id:INT" >> $meta_path
+	for key in "${!col_name_type[@]}"; do
+		echo "$key:${col_name_type[$key]}" >> $meta_path
+	done
 
 }
 
 show_tables_menu(){
+	database_name=$1
         select item in "Create Table" "List Tables" "Drop Table" "Insert into Table" "Select from Table" "Delete from Table" "Update Row" "Back To Main Menu"; do
                 case $item in
                         "Create Table")
                                 while true; do
-					create_table;
+					create_table $database_name;
 					if [[ $? -eq 0 ]]; then
 						break
 					fi

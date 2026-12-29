@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-source validate.sh
+source lib/validate.sh
 source lib/storage.sh
 source lib/helpers.sh
 create_table(){
@@ -25,18 +25,21 @@ create_table(){
 
 
 	# take all the data first{column count and every name and type of them} if data is right create the files
-	while true; do
+	while true;
+       	do
 		read -rp "Enter the number of columns you want: " col_count
 		if [[ ! "$col_count" =~ ^[1-9][0-9]*$ ]]; then
-        		echo "Invalid number of columns."
+        		echo "Error: Number of Columns must be a positive number."
                 	continue
 		fi
 		break
 	done
 	# associative array
 	declare -A col_name_type
-	for ((i=0;i<col_count;i++)); do
-		while true; do
+	for ((i=0;i<col_count;i++)); 
+	do
+		while true; 
+		do
 			read -rp "Enter column name: " col_name
 			validate_name $col_name;
 			output=$?
@@ -96,9 +99,17 @@ list_tables(){
 
 }
 
+drop_table(){
+	database_name=$1
+	path="databases/$database_name"
+}
+
+
 show_tables_menu(){
 	database_name=$1
-        select item in "Create Table" "List Tables" "Drop Table" "Insert into Table" "Select from Table" "Delete from Table" "Update Row" "Back To Main Menu"; do
+	select item in "Create Table" "List Tables" "Drop Table" "Insert into Table"\
+		"Select from Table" "Delete from Table" "Update Row" "Disconnect Database";
+       	do
                 case $item in
                         "Create Table")
                                 while true; do
@@ -127,11 +138,11 @@ show_tables_menu(){
                         "Update Row")
                                 echo "updating row"
                                 ;;
-			"Back To Main Menu")
+			"Disconnect Database")
 				PS3="DBMS > "
-				break;
+				break
 				;;
-                        *)
+			*)
                                 echo "Invalid Option!"
                                 ;;
                 esac

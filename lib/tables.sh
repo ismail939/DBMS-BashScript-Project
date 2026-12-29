@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 
 source validate.sh
-
+source lib/storage.sh
+source lib/helpers.sh
 create_table(){
 	database_name=$1
 	read -rp "Enter the table name: " table_name
@@ -76,6 +77,25 @@ create_table(){
 
 }
 
+list_tables(){
+	database_name=$1
+	path="databases/$database_name"
+	tables=($(ls $path/*.meta 2>/dev/null ))
+	tables=("${tables[@]##*/}")
+	tables=("${tables[@]%.meta}")
+	title="$database_name Tables"
+	print_line "${#title}"
+	echo $title
+	print_line "${#title}"	
+	for table in "${tables[@]}"; do
+		# get the meta of this table
+		meta="$(load_meta "$path/$table.meta")"
+		echo "|$table|$meta"
+	done
+
+
+}
+
 show_tables_menu(){
 	database_name=$1
         select item in "Create Table" "List Tables" "Drop Table" "Insert into Table" "Select from Table" "Delete from Table" "Update Row" "Back To Main Menu"; do
@@ -90,7 +110,7 @@ show_tables_menu(){
 
                                 ;;
                         "List Tables")
-                                echo "List tables"
+                                	list_tables $database_name;
                                 ;;
                         "Drop Table")
                                 echo "droop table"

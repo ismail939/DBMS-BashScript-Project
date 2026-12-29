@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
 source dbcrud.sh
+source lib/helpers.sh
 PS3="DBMS > "
-
-print_line() {
-        local count="${1:-33}"
-        local ch="${2:-=}"
-        printf '%*s\n' "$count" '' | tr ' ' "$ch"
-}
 
 options=("Create Database" "List Databases" "Connect Database" "Drop Database" "Exit")
 print_header(){

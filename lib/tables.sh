@@ -116,6 +116,22 @@ list_tables(){
 drop_table(){
 	database_name=$1
 	path="databases/$database_name"
+	read -rp "Enter the name of the Table you want to drop: " table_name
+	if [[ ! -e $path/"$table_name".meta ]]; then
+		echo "Table '$table_name' doesn't exist"
+		return 1;
+	else
+		read -rp "Are you sure you want to drop Table $table_name [y/n]: " ch
+		if [[ $ch != y ]]; then
+			echo "You didn't confirm to drop Table $table_name"
+			echo "Aborting ..."
+			return 2;
+		else 
+			rm -rf $path/$table_name.meta $path/$table_name.data
+			echo "Table $table_name was dropped successfully !"
+			return 0;
+		fi
+	fi
 }
 
 
@@ -138,7 +154,7 @@ show_tables_menu(){
                                 	list_tables $database_name;
                                 ;;
                         "Drop Table")
-                                echo "droop table"
+                                	drop_table $database_name;
                                 ;;
                         "Insert into Table")
                                 echo "insert into"

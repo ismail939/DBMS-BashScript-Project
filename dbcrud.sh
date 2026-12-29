@@ -46,7 +46,7 @@ connect_to_db(){
        		# database exists
 		PS3+="$name > "
 		echo "Connected to database $name successfully!"
-		show_tables_menu;
+		show_tables_menu $name;
 		return 0;
        	fi
 

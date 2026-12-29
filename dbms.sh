@@ -19,8 +19,6 @@ print_welcome(){
 	title="             Welcome to Our DBMS              "
         print_line "${#title}"
         echo "${title}"
-        print_line "${#title}"
-
 }
 print_menu(){
 	print_header;	

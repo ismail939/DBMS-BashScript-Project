@@ -34,23 +34,39 @@ create_table(){
 		fi
 		break
 	done
-	# associative array
+	declare -a col_names
 	declare -A col_name_type
 	for ((i=0;i<col_count;i++)); 
 	do
-		while true; 
-		do
-			read -rp "Enter column name: " col_name
-			validate_name $col_name;
-			output=$?
-			if [[ -v col_name_type["$col_name"] ]]; then
-				echo "This column already exists!"
-			elif [[ $output -eq 0 ]]; then
-				break
-			else
-				print_name_rules column
-			fi
-		done
+		if [[ $i -eq 0 ]]; then
+			while true; 
+                	do
+                        	read -rp "Enter column name [The primary key of the table]: " col_name
+                        	validate_name $col_name;
+                        	output=$?
+                        	if [[ -v col_name_type["$col_name"] ]]; then
+                                	echo "This column already exists!"
+                        	elif [[ $output -eq 0 ]]; then
+                                	break
+                        	else
+                                	print_name_rules column
+                        	fi
+                	done
+		else
+			while true; 
+			do
+				read -rp "Enter column name: " col_name
+				validate_name $col_name;
+				output=$?
+				if [[ -v col_name_type["$col_name"] ]]; then
+					echo "This column already exists!"
+				elif [[ $output -eq 0 ]]; then
+					break
+				else
+					print_name_rules column
+				fi
+			done
+		fi
 		col_type=""
 		echo "Select column data type: "
 		select option in "INT" "STRING" "Cancel Table"; do
@@ -69,15 +85,15 @@ create_table(){
 			esac
 		done
 		col_name_type[$col_name]=$col_type
+		col_names+=("$col_name")
 	done
 	
 	touch $data_path $meta_path
-	echo $((col_count+1)) >> $meta_path
-	echo "id:INT" >> $meta_path
-	for key in "${!col_name_type[@]}"; do
+	echo $((col_count)) >> $meta_path
+	for key in "${col_names[@]}"; do
 		echo "$key:${col_name_type[$key]}" >> $meta_path
 	done
-
+	echo "Table $table_name is created successfully !"
 }
 
 list_tables(){
@@ -95,8 +111,6 @@ list_tables(){
 		meta="$(load_meta "$path/$table.meta")"
 		echo "|$table|$meta"
 	done
-
-
 }
 
 drop_table(){

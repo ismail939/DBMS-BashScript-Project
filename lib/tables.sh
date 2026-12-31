@@ -199,6 +199,38 @@ insert_into_table(){
    	echo "Row inserted"
 	return 0;
 }
+
+show_table() {
+    local meta="$1.meta"
+    local data="$1.data"
+
+    local columns
+    columns=$(head -n 1 "$meta")
+
+    local header
+    header=$(tail -n +2 "$meta" | cut -d: -f1 | paste -sd,)
+    {	
+	echo "$header"
+        cat "$data"
+	} | column -s, -t
+	if [[ ! -s $data ]]; then
+		echo "No rows found"
+	fi
+}
+
+select_from_table(){
+	database_name=$1
+	read -rp "Enter the table name: " table_name
+        data_path="databases/$database_name/$table_name.data"
+        meta_path="databases/$database_name/$table_name.meta"
+       
+        if [[ ! -e $data_path || ! -e $meta_path ]]; then
+           echo "Error: Table $table_name does not exist!"
+	   return 1
+	fi
+	show_table "./databases/$database_name/$table_name"
+}
+
 show_tables_menu(){
 	database_name=$1
 	select item in "Create Table" "List Tables" "Drop Table" "Insert into Table"\
@@ -224,7 +256,7 @@ show_tables_menu(){
                                 	insert_into_table $database_name;
                                 ;;
                         "Select from Table")
-                                echo "selecting"
+                                select_from_table $database_name
                                 ;;
                         "Delete from Table")
                                 echo "dleletein from table"

@@ -9,6 +9,7 @@ create_db(){
 	read -rp "Enter the database's name: " name
 	validate_name "$name"
 	if [[  $? == 0 ]]; then
+	       mkdir -p databases
 	       mkdir databases/"$name" 2> /dev/null
 	       if [[ $? == 0 ]]; then
 	       		echo "Database $name was created successfully !"

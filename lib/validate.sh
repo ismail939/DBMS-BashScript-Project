@@ -24,17 +24,15 @@ validate_string_value(){
 		echo "Error: Strings can't have commas, double quotes or backslashes"
 		return 1
 	fi
-		
-		
 }
 
 validate_int_value(){
 	value=$1
-	pattern="^[-]?[0-9]+$"
+	pattern="^(-?)([0-9]+)$"
 	if [[ "$value" =~ $pattern ]]; then
 		return 0
 	else
-		echo "Error: Enter a valid number!"
+		echo "Error: Enter a valid Integer!"
 		return 1
 	fi
 }

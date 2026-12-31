@@ -132,9 +132,73 @@ drop_table(){
 			return 0;
 		fi
 	fi
+
 }
 
+insert_into_table(){
+	database_name=$1
+	path="databases/$database_name"
+	read -rp "Enter the name of the Table you want to insert into: " table_name
+	meta="$path/$table_name.meta"
+	data="$path/$table_name.data"
+	if [[ ! -e $meta ]]; then
+		echo "Error: Table '$table_name' doesn't exist"
+		return 1
+	fi
+	row=()
+	i=0
+	while IFS=':' read -r -u 3 name type;
+        do
+		while true;
+		do
+        		  if [[ $i == 0 ]]; then
+				read -rp "Enter value for column $name ($type) (PK): " value
+			  	if [[ ! -n "$value" ]]; then
+					echo "Error: Primary key can't be empty" 	 
+					continue
+		 	  	fi
+				if [[ $type == INT ]]; then
+				      validate_int_value "$value"
+			      		if [[ $? == 1 ]]; then
+						continue;		
+					fi
+					value=$(( ${BASH_REMATCH[1]}10#${BASH_REMATCH[2]} ))
+				else
+					validate_string_value "$value"
+					if [[ $? == 1 ]]; then 
+						continue;
+					fi
+				fi
+				if cut -d, -f1 "$data" | grep -Fxq -- "$value"; then
+		                	 echo "Primary key already exists"; 
+					 continue
+                		fi
+				i=1;
+			   else
+				read -rp "Enter value for column $name ($type): " value
+				   if [[ $type == INT ]]; then
+                                      validate_int_value "$value"
+                                        if [[ $? == 1 ]]; then
+                                                continue;
+                                        fi
+                                        value=$(( ${BASH_REMATCH[1]}10#${BASH_REMATCH[2]} ))
+                                else
+                                        validate_string_value "$value"
+                                        if [[ $? == 1 ]]; then
+                                                continue;
+                                        fi
+                                fi
 
+			   fi
+
+			   row+=("$value")
+			   break
+		done
+        done 3< <(tail -n +2 "$meta")
+	(IFS=,; echo "${row[*]}") >> "$data"
+   	echo "Row inserted"
+	return 0;
+}
 show_tables_menu(){
 	database_name=$1
 	select item in "Create Table" "List Tables" "Drop Table" "Insert into Table"\
@@ -157,7 +221,7 @@ show_tables_menu(){
                                 	drop_table $database_name;
                                 ;;
                         "Insert into Table")
-                                echo "insert into"
+                                	insert_into_table $database_name;
                                 ;;
                         "Select from Table")
                                 echo "selecting"

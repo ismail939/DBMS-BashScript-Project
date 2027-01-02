@@ -25,6 +25,7 @@ create_db(){
 }
 
 list_dbs(){
+	mkdir -p databases
 	dbs=($(ls ./databases))
 	if [[ ${#dbs[@]} -eq 0 ]]; then
 		echo "No databases exist"
@@ -61,6 +62,10 @@ connect_to_db(){
 
 drop_db(){
 	read -rp "Enter the database name you want to drop: " name
+	if [[ $name == "" ]]; then
+                echo "Database name can't be empty"
+                return 1
+        fi
 	if [[ ! -e ./databases/"$name" ]]; then
 		echo "Database '$name' doesn't exist"
 		return 1;

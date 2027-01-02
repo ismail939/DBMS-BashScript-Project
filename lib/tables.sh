@@ -80,7 +80,7 @@ create_table(){
 					break
 					;;
 				"Cancel Table")
-					return 1
+					return 2
 					;;
 			esac
 		done
@@ -370,9 +370,10 @@ show_tables_menu(){
                         "Create Table")
                                 while true; do
 					create_table $database_name;
-					if [[ $? -eq 0 ]]; then
-						break
+					if [[ $? -ne 1 ]]; then
+						break;
 					fi
+					
 				done
 
                                 ;;

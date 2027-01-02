@@ -196,7 +196,7 @@ insert_into_table(){
 		done
         done 3< <(tail -n +2 "$meta")
 	(IFS=,; echo "${row[*]}") >> "$data"
-   	echo "Row inserted"
+   	echo "Row Inserted Successfully!"
 	return 0;
 }
 
@@ -214,7 +214,7 @@ show_table() {
         cat "$data"
 	} | column -s, -t
 	if [[ ! -s $data ]]; then
-		echo "No rows found"
+		echo "No rows found :("
 	fi
 }
 
@@ -265,7 +265,100 @@ delete_from_table(){
 	}
 	' "$data" > "$data.tmp" && 
 		mv -- "$data.tmp" "$data" &&
-		echo "Row deleted"
+		echo "Row Deleted Successfully!"
+}
+
+update_row(){
+	database_name=$1
+        path="databases/$database_name"
+
+        read -rp "Enter the name of the table you want to update: " table_name
+        meta="$path/$table_name.meta"
+        data="$path/$table_name.data"
+        if [[ ! -f $meta ]]; then
+                echo "Error: Table '$table_name' doesn't exist"
+                return 1
+        fi
+        IFS=':' read -r pk_name pk_type < <(sed -n '2p' "$meta")
+        read -rp "Enter $pk_name ($pk_type) of the row to update: " pk
+
+        if [[ $pk_type == INT ]]; then
+                validate_int_value "$pk"
+                if [[ $? != 0 ]]; then
+                        return 1
+                fi
+                pk=$(( ${BASH_REMATCH[1]}10#${BASH_REMATCH[2]} ))
+        fi
+        if ! cut -d, -f1 "$data" | grep -Fxq -- "$pk"; then
+                echo "Error: no row with $pk_name = $pk"
+                return 1;
+        fi
+		
+	IFS='|' read -ra columns <<< "$(load_meta "$meta")"
+	# now we have columns as [col_name:col_type, ..]
+	read -rp "Enter the column name you want to update: " usr_col_name
+	idx=-1
+	usr_col_type=""
+	for ((i=0;i<${#columns[@]};i++)); 
+	do
+		col_name="${columns[i]%%:*}"
+		col_type="${columns[i]#*:}"
+		if [[ $col_name == "$usr_col_name" ]]; then
+			idx=$((i+1))
+			usr_col_type=$col_type	
+			break		
+		fi
+
+	done
+	if [[ $idx == -1  ]]; then
+		echo "Error: Column name $usr_col_name doesn't exist!"
+		return 1
+	fi
+	while true; 
+	do
+		read -rp "Enter the value for this $usr_col_name ($usr_col_type): " value
+		if [[ $usr_col_type == INT ]]; then
+                        validate_int_value "$value"
+                        if [[ $? == 1 ]]; then 
+				continue;
+                        fi
+            	        value=$(( ${BASH_REMATCH[1]}10#${BASH_REMATCH[2]} ))
+                else
+                        validate_string_value "$value"
+                        if [[ $? == 1 ]]; then
+				continue;
+			fi
+		fi
+		if [[ $value == ""  ]]; then
+			echo "Error: Primary Key can't be emtpy!"
+			continue;
+		fi
+		if [[ $idx -eq 1 && "$value" != "$pk" ]]; then
+                        if cut -d, -f1 "$data" | grep -Fxq -- "$value"; then
+                                echo "Error: Primary key '$value' already exists!"
+                                continue
+                        fi
+                fi
+
+		break;
+	done
+
+        pk="$pk" idx="$idx" value="$value" awk -F, '
+        BEGIN {
+		OFS = ","
+                key = ENVIRON["pk"] ""
+		idx = ENVIRON["idx"]
+	       	value = ENVIRON["value"] ""	
+        }
+        {
+                if ($1 "" == key)
+			$idx = value
+                        print $0
+        }
+        ' "$data" > "$data.tmp" &&
+                mv -- "$data.tmp" "$data" &&
+                echo "Row Updated Successfully!"
+	
 }
 
 show_tables_menu(){
@@ -293,13 +386,13 @@ show_tables_menu(){
                                 	insert_into_table $database_name;
                                 ;;
                         "Select from Table")
-                                select_from_table $database_name
+                                	select_from_table $database_name
                                 ;;
                         "Delete from Table")
-                                delete_from_table $database_name 
+                                	delete_from_table $database_name 
                                 ;;
                         "Update Row")
-                                echo "updating row"
+					update_row $database_name
                                 ;;
 			"Disconnect Database")
 				PS3="DBMS > "

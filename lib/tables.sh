@@ -230,6 +230,43 @@ select_from_table(){
 	fi
 	show_table "./databases/$database_name/$table_name"
 }
+delete_from_table(){
+	database_name=$1
+	path="databases/$database_name"
+
+	read -rp "Enter the name of the table you want to delete from: " table_name
+	meta="$path/$table_name.meta"
+	data="$path/$table_name.data"
+	if [[ ! -f $meta ]]; then
+		echo "Error: Table '$table_name' doesn't exist"
+		return 1
+	fi
+	IFS=':' read -r pk_name pk_type < <(sed -n '2p' "$meta")
+	read -rp "Enter $pk_name ($pk_type) of the row to delete: " pk
+
+	if [[ $pk_type == INT ]]; then
+		validate_int_value "$pk"
+		if [[ $? != 0 ]]; then
+			return 1
+		fi
+		pk=$(( ${BASH_REMATCH[1]}10#${BASH_REMATCH[2]} ))
+	fi
+	if ! cut -d, -f1 "$data" | grep -Fxq -- "$pk"; then
+		echo "Error: no row with $pk_name = $pk"
+		return 1;
+	fi
+	pk="$pk" awk -F, '
+	BEGIN {
+		key = ENVIRON["pk"] ""
+	}
+	{
+		if ($1 "" != key)
+			print $0
+	}
+	' "$data" > "$data.tmp" && 
+		mv -- "$data.tmp" "$data" &&
+		echo "Row deleted"
+}
 
 show_tables_menu(){
 	database_name=$1
@@ -259,7 +296,7 @@ show_tables_menu(){
                                 select_from_table $database_name
                                 ;;
                         "Delete from Table")
-                                echo "dleletein from table"
+                                delete_from_table $database_name 
                                 ;;
                         "Update Row")
                                 echo "updating row"

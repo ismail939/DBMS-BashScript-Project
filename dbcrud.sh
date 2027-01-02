@@ -40,7 +40,11 @@ list_dbs(){
 
 connect_to_db(){
 	read -rp "Enter the database name you want to connect to: " name
-	if [[ ! -e ./databases/"$name" ]]; then
+	if [[ $name == "" ]]; then
+		echo "Database name can't be empty"
+		return 1
+	fi
+	if [[ ! -d ./databases/"$name" ]]; then
                 echo "Database '$name' doesn't exist"
                 return 1;
         else
